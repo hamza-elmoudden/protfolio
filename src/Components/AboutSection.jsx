@@ -35,9 +35,9 @@ const AboutSection = () => {
   }, [])
 
   return (
-    <section id="about" className="relative py-2 px-4 z-20">
+    <section id="about" className="relative py-8 px-4 z-20">
       <div className="max-w-5xl mx-auto">
-        <h2 className="text-5xl font-bold mb-12 text-center bg-linear-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
+        <h2 className="text-5xl font-bold mb-12 text-center bg-linear-to-r from-indigo-100 to-purple-400 bg-clip-text text-transparent">
           About Me
         </h2>
         <div 
@@ -54,7 +54,7 @@ const AboutSection = () => {
             <p className="text-lg text-gray-300 mb-2 leading-relaxed">
               I'm a passionate full-stack developer with expertise in modern web technologies. My journey in programming
               has been driven by curiosity and a desire to create impactful solutions. I specialize in building scalable
-              backend systems with <span className="text-indigo-400 font-semibold">Go</span> and <span className="text-indigo-400 font-semibold">Node.js</span>,
+              backend systems with <span className="text-indigo-400 font-semibold">Python</span> and <span className="text-indigo-400 font-semibold">Node.js</span>,
               while crafting beautiful, responsive frontend with <span className="text-purple-400 font-semibold">React</span> and <span className="text-purple-400 font-semibold">Next.js</span>.
             </p>
             <p className="text-lg text-gray-300 mb-2 leading-relaxed">

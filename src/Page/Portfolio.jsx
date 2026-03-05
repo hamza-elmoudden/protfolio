@@ -9,8 +9,8 @@ import ExperienceSection from '../Components/ExperienceSection'
 import ServicesSection from '../Components/ServicesSection'
 import ContactSection from '../Components/ContactSection'
 import Footer from '../Components/Footer'
-import { useState } from 'react'
-
+import {  useState } from 'react'
+import FloatingLines from '../Components/FloatingLines'
 
 
 const Portfolio = () => {
@@ -21,10 +21,18 @@ const Portfolio = () => {
     setActiveSection(id);
   };
 
+ 
   return (
-    <div className="bg-gray-950 text-gray-100 min-h-screen font-sans">
-      <ParticleCanvas />
-      <CursorGlow />
+      <>
+       <FloatingLines
+                enabledWaves={['top', 'middle', 'bottom']}
+                lineCount={5}
+                lineDistance={5}
+                bendRadius={5}
+                bendStrength={-0.5}
+                interactive
+                parallax
+              />
       <Navigation activeSection={activeSection} scrollToSection={scrollToSection} />
       <HeroSection scrollToSection={scrollToSection} />
       <AboutSection />
@@ -34,7 +42,7 @@ const Portfolio = () => {
       <ServicesSection />
       <ContactSection />
       <Footer />
-    </div>
+      </>
   );
 };
 
