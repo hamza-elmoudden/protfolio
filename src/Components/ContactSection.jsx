@@ -1,58 +1,70 @@
+import { useEffect, useRef, useState } from 'react';
 import { Mail, Github, Linkedin } from 'lucide-react';
-import { client } from '../sanityClient';
-import { useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
+import { client } from '../sanityClient';
+import { EMAIL, GITHUB, LINKEDIN } from './portfolioContent';
+
+const sectionLabelStyle = { fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, letterSpacing: '0.12em', color: 'oklch(55% 0.02 240)', marginBottom: 12, textTransform: 'uppercase' };
+const sectionHeadingStyle = { fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 700, fontSize: 'clamp(34px, 5vw, 56px)', color: 'oklch(96% 0.005 240)', margin: '0 0 28px 0' };
+const inputStyle = { background: 'oklch(15% 0.006 240)', border: '1px solid oklch(35% 0.02 240)', borderRadius: 6, padding: '12px 14px', color: 'oklch(92% 0.005 240)', fontFamily: "'IBM Plex Mono', monospace", fontSize: 14, outline: 'none' };
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const swalTheme = {
+  background: 'oklch(19% 0.008 240)',
+  color: 'oklch(92% 0.005 240)',
+  confirmButtonColor: 'oklch(78% 0.15 195)',
+};
 
 const ContactSection = () => {
-  const [media, setMedia] = useState();
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    message: ''
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [media, setMedia] = useState(null);
+  const [copyLabel, setCopyLabel] = useState('copy');
+  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [formSubmitting, setFormSubmitting] = useState(false);
+  const rootRef = useRef(null);
 
   useEffect(() => {
-    client.fetch(`*[_type == "media"]{
-      title,
-      link
-    }`)
-      .then((data) => setMedia(data))
-      .catch(console.error);
+    client.fetch(`*[_type == "media"]{title,link}`)
+      .then((d) => d && d.length && setMedia(d))
+      .catch(() => { });
   }, []);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => entry.isIntersecting && setVisible(true));
+    }, { threshold: 0.4 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const githubLink = (media && media.find((m) => /github/i.test(m.title || '')) || {}).link || GITHUB;
+  const linkedinLink = (media && media.find((m) => /linkedin/i.test(m.title || '')) || {}).link || LINKEDIN;
+
+  const copyEmail = () => {
+    navigator.clipboard.writeText(EMAIL).then(() => {
+      setCopyLabel('copied!');
+      setTimeout(() => setCopyLabel('copy'), 1600);
+    });
+  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async () => {
+  
+  const submitForm = async () => {
     if (!formData.name || !formData.email || !formData.message) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Incomplete Form',
-        text: 'Please fill in all fields',
-        confirmButtonColor: '#6366f1'
-      });
+      Swal.fire({ icon: 'warning', title: 'Incomplete Form', text: 'Please fill in all fields', ...swalTheme });
+      return;
+    }
+    if (!EMAIL_REGEX.test(formData.email)) {
+      Swal.fire({ icon: 'error', title: 'Invalid Email', text: 'Please enter a valid email address', ...swalTheme });
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Invalid Email',
-        text: 'Please enter a valid email address',
-        confirmButtonColor: '#6366f1'
-      });
-      return;
-    }
-
-    setIsSubmitting(true);
-
+    setFormSubmitting(true);
     try {
       await client.create({
         _type: 'touch',
@@ -61,95 +73,42 @@ const ContactSection = () => {
         message: formData.message,
       });
 
-      Swal.fire({
-        icon: 'success',
-        title: 'Message Sent!',
-        text: 'Thank you for your message! I will get back to you soon.',
-        confirmButtonColor: '#6366f1'
-      });
-      
-      setFormData({
-        name: '',
-        email: '',
-        message: ''
-      });
-    } catch (error) {
-      console.error('Error submitting form:', error);
-      Swal.fire({
-        icon: 'error',
-        title: 'Oops...',
-        text: 'Something went wrong. Please try again later.',
-        confirmButtonColor: '#6366f1'
-      });
+      Swal.fire({ icon: 'success', title: 'Message Sent!', text: 'Thank you for your message! I will get back to you soon.', ...swalTheme });
+      setFormData({ name: '', email: '', message: '' });
+    } catch (err) {
+      console.error('Contact form submission failed:', err?.response?.body || err);
+      Swal.fire({ icon: 'error', title: 'Oops...', text: 'Something went wrong. Please try again later.', ...swalTheme });
     } finally {
-      setIsSubmitting(false);
+      setFormSubmitting(false);
     }
   };
 
   return (
-    <section id="contact" className="relative py-24 px-4 z-20">
-      <div className="max-w-4xl mx-auto">
-        <h2 className="text-5xl font-bold mb-12 text-center bg-linear-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
-          Get In Touch
-        </h2>
-        <div className="bg-gray-900/50 backdrop-blur-sm rounded-3xl p-8 shadow-2xl border border-gray-800">
-          <div className="space-y-6">
-            <div>
-              <label className="block text-gray-300 mb-2">Name</label>
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleInputChange}
-                className="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-lg focus:outline-none focus:border-indigo-500 text-gray-100 transition-colors"
-                placeholder="Your name"
-                disabled={isSubmitting}
-              />
-            </div>
-            <div>
-              <label className="block text-gray-300 mb-2">Email</label>
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                className="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-lg focus:outline-none focus:border-indigo-500 text-gray-100 transition-colors"
-                placeholder="your@email.com"
-                disabled={isSubmitting}
-              />
-            </div>
-            <div>
-              <label className="block text-gray-300 mb-2">Message</label>
-              <textarea
-                name="message"
-                rows={5}
-                value={formData.message}
-                onChange={handleInputChange}
-                className="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-lg focus:outline-none focus:border-indigo-500 text-gray-100 transition-colors"
-                placeholder="Your message..."
-                disabled={isSubmitting}
-              ></textarea>
-            </div>
+    <section id="contact" ref={rootRef} className="section-shell">
+      <div style={{
+        width: '100%', opacity: visible ? 1 : 0, transform: visible ? 'translateY(0)' : 'translateY(28px)',
+        transition: 'opacity 0.7s ease, transform 0.7s ease',
+      }}>
+        <div style={sectionLabelStyle}>06 · contact</div>
+        <h2 style={sectionHeadingStyle}>Get in touch</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 32, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: "'IBM Plex Mono', monospace", fontSize: 20, color: 'oklch(90% 0.01 240)' }}>
+            <Mail size={18} color="oklch(78% 0.15 195)" />
+            {EMAIL}
+          </div>
+          <button onClick={copyEmail} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, color: 'oklch(78% 0.15 195)', background: 'transparent', border: '1px solid oklch(78% 0.15 195 / 0.5)', borderRadius: 6, padding: '8px 14px', cursor: 'pointer' }}>{copyLabel}</button>
+        </div>
+        <div style={{ display: 'flex', gap: 28, fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, marginBottom: 44 }}>
+          <a href={githubLink} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'oklch(75% 0.01 240)', textDecoration: 'none', borderBottom: '1px solid oklch(40% 0.02 240)' }}><Github size={16} /> github</a>
+          <a href={linkedinLink} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'oklch(75% 0.01 240)', textDecoration: 'none', borderBottom: '1px solid oklch(40% 0.02 240)' }}><Linkedin size={16} /> linkedin</a>
+        </div>
 
-            <button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className="w-full px-8 py-4 bg-linear-to-r from-indigo-500 to-purple-500 rounded-lg font-semibold hover:shadow-lg hover:shadow-indigo-500/50 transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-            >
-              {isSubmitting ? 'Sending...' : 'Send Message'}
-            </button>
-          </div>
-          <div className="mt-12 flex justify-center gap-6">
-            <a href="mailto:hamzaelmouddane2000@gmail.com" className="text-gray-400 hover:text-indigo-400 transition-colors">
-              <Mail className="w-8 h-8" />
-            </a>
-            <a href={media?.[1]?.link} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-indigo-400 transition-colors">
-              <Github className="w-8 h-8" />
-            </a>
-            <a href={media?.[0]?.link} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-indigo-400 transition-colors">
-              <Linkedin className="w-8 h-8" />
-            </a>
-          </div>
+        <div style={{ maxWidth: 520, background: 'oklch(19% 0.008 240)', border: '1px solid oklch(32% 0.02 240)', borderRadius: 10, padding: 26, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, color: 'oklch(60% 0.015 240)', letterSpacing: '0.06em' }}>send a message</div>
+          <input name="name" value={formData.name} onChange={handleInputChange} placeholder="name" style={inputStyle} />
+          <input name="email" value={formData.email} onChange={handleInputChange} placeholder="your@email.com" style={inputStyle} />
+          <textarea name="message" value={formData.message} onChange={handleInputChange} placeholder="message..." rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
+          <button onClick={submitForm} disabled={formSubmitting} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 14, color: 'oklch(15% 0.006 240)', background: 'oklch(78% 0.15 195)', border: 'none', borderRadius: 6, padding: '12px 16px', cursor: 'pointer', fontWeight: 600, opacity: formSubmitting ? 0.7 : 1 }}>{formSubmitting ? 'Sending...' : 'Send message'}</button>
         </div>
       </div>
     </section>
