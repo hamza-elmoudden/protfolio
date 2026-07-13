@@ -1,15 +1,10 @@
-import React from 'react';
-
 const Footer = () => {
-  const currentYear = new Date().getFullYear(); 
+  const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="relative py-8 px-4 border-t border-gray-800 z-20">
-      <div className="max-w-6xl mx-auto text-center text-gray-400">
-        <p>&copy; {currentYear} Hamza. All rights reserved.</p>
-        <p className="mt-2 text-sm">Built with React & Tailwind CSS & Sanity.io</p>
-      </div>
-    </footer>
+    <div style={{ position: 'relative', zIndex: 2, padding: '0 8vw 40px', fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: 'oklch(45% 0.015 240)' }}>
+      © {currentYear} Hamza — built with React &amp; Three.js
+    </div>
   );
 };
 
