@@ -1,76 +1,89 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { SECTIONS, SECTION_LABELS } from './portfolioContent';
 
-const Navigation = ({ activeSection, scrollToSection }) => {
+const goToSection = (id) => () => {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+const Navigation = ({ activeSection }) => {
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const sections = [
-    'home',
-    'about',
-    'skills',
-    'projects',
-    'experience',
-    'services',
-    'contact',
-  ];
-
-  const handleClick = section => {
-    scrollToSection?.(section);
+  const handleMobileNav = (id) => () => {
     setMenuOpen(false);
+    goToSection(id)();
   };
 
   return (
-    <nav className="fixed top-0 left-0 w-full z-50 bg-gray-950/80 backdrop-blur-lg border-b border-gray-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          {/* Logo */}
-          <div className="text-2xl font-bold bg-linear-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
-            Hamza
-          </div>
-          {/* Desktop Menu */}
-          <div className="hidden md:flex space-x-8">
-            {sections.map(section => (
-              <button
-                key={section}
-                onClick={() => handleClick(section)}
-                className={`capitalize transition-colors cursor-pointer ${
-                  activeSection === section
-                    ? 'text-indigo-400'
-                    : 'text-gray-300 hover:text-indigo-400'
-                }`}
-              >
-                {section}
-              </button>
-            ))}
-          </div>
-          {/* Mobile Toggle */}
-          <button
-            className="md:hidden text-gray-300"
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            {menuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
+    <>
+      <nav className="top-nav" style={{
+        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 45, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '18px 8vw', background: 'oklch(15% 0.006 240 / 0.72)', backdropFilter: 'blur(10px)',
+        borderBottom: '1px solid oklch(30% 0.02 240 / 0.6)', gap: 10,
+      }}>
+        <div className="brand" style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, color: 'oklch(78% 0.15 195)', letterSpacing: '0.04em', whiteSpace: 'nowrap', flexShrink: 0 }}>hamza@dev:~$</div>
+        <div className="nav-links" style={{ display: 'flex', gap: 28 }}>
+          {SECTIONS.map((id) => (
+            <div key={id} onClick={goToSection(id)} style={{
+              fontFamily: "'IBM Plex Mono', monospace", fontSize: 14, cursor: 'pointer', flexShrink: 0,
+              color: activeSection === id ? 'oklch(78% 0.15 195)' : 'oklch(60% 0.015 240)',
+              textShadow: activeSection === id ? '0 0 10px oklch(78% 0.15 195 / 0.6)' : 'none',
+              borderBottom: activeSection === id ? '1px solid oklch(78% 0.15 195)' : '1px solid transparent',
+              paddingBottom: 2, transition: 'color 0.25s ease, border-color 0.25s ease, text-shadow 0.25s ease',
+            }}>{SECTION_LABELS[id]}</div>
+          ))}
         </div>
-        {/* Mobile Menu */}
-        {menuOpen && (
-          <div className="md:hidden bg-gray-900/95 border-t border-gray-800">
-            {sections.map(section => (
-              <button
-                key={section}
-                onClick={() => handleClick(section)}
-                className={`block w-full px-4 py-3 text-left capitalize transition cursor-pointer ${
-                  activeSection === section
-                    ? 'bg-gray-800/50 text-indigo-400'
-                    : 'text-gray-300 hover:bg-gray-800'
-                }`}
-              >
-                {section}
-              </button>
-            ))}
-          </div>
-        )}
+
+        <button
+          className="nav-hamburger"
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+          style={{
+            display: 'none', background: 'none', border: 'none', padding: 8, cursor: 'pointer',
+            flexDirection: 'column', gap: 5, justifyContent: 'center', alignItems: 'center', flexShrink: 0,
+          }}
+        >
+          <span style={{
+            width: 22, height: 2, background: 'oklch(78% 0.15 195)', transition: 'transform 0.25s ease, opacity 0.25s ease',
+            transform: menuOpen ? 'translateY(7px) rotate(45deg)' : 'none',
+          }} />
+          <span style={{
+            width: 22, height: 2, background: 'oklch(78% 0.15 195)', transition: 'opacity 0.25s ease',
+            opacity: menuOpen ? 0 : 1,
+          }} />
+          <span style={{
+            width: 22, height: 2, background: 'oklch(78% 0.15 195)', transition: 'transform 0.25s ease, opacity 0.25s ease',
+            transform: menuOpen ? 'translateY(-7px) rotate(-45deg)' : 'none',
+          }} />
+        </button>
+      </nav>
+
+      <div className="nav-mobile-menu" style={{
+        display: menuOpen ? 'flex' : 'none', position: 'fixed', inset: 0, zIndex: 44,
+        flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 32,
+        background: 'oklch(15% 0.006 240 / 0.97)', backdropFilter: 'blur(10px)',
+      }}>
+        {SECTIONS.map((id) => (
+          <div key={id} onClick={handleMobileNav(id)} style={{
+            fontFamily: "'IBM Plex Mono', monospace", fontSize: 22, cursor: 'pointer',
+            color: activeSection === id ? 'oklch(78% 0.15 195)' : 'oklch(70% 0.015 240)',
+            textShadow: activeSection === id ? '0 0 12px oklch(78% 0.15 195 / 0.6)' : 'none',
+          }}>{SECTION_LABELS[id]}</div>
+        ))}
       </div>
-    </nav>
+
+      <div className="side-dots" style={{ position: 'fixed', right: 28, top: '50%', transform: 'translateY(-50%)', display: 'flex', flexDirection: 'column', gap: 18, zIndex: 50 }}>
+        {SECTIONS.map((id) => (
+          <div key={id} title={SECTION_LABELS[id]} onClick={goToSection(id)} style={{
+            width: activeSection === id ? 11 : 9, height: activeSection === id ? 11 : 9, borderRadius: '50%',
+            background: activeSection === id ? 'oklch(78% 0.15 195)' : 'transparent',
+            border: '1px solid ' + (activeSection === id ? 'oklch(78% 0.15 195)' : 'oklch(45% 0.02 240)'),
+            boxShadow: activeSection === id ? '0 0 6px oklch(78% 0.15 195 / 0.9), 0 0 16px oklch(78% 0.15 195 / 0.6)' : 'none',
+            cursor: 'pointer', transition: 'all 0.3s ease',
+          }} />
+        ))}
+      </div>
+    </>
   );
 };
 
