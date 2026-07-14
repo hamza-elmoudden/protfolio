@@ -1,131 +1,56 @@
-import { Code, ExternalLink } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { urlFor } from '../sanityClient'
+import { useState } from 'react';
 
+const ProjectCard = ({ project }) => {
+  const [tilt, setTilt] = useState({ rotX: 0, rotY: 0, scale: 1 });
 
-const ProjectCard = ({
-  project,
-  containerHeight = '400px',
-  containerWidth = '350px',
-  scaleOnHover = 1.05,
-  rotateAmplitude = 12,
-  showMobileWarning = false,
-  showTooltip = true
-
-}) => {
-  const ref = useRef(null);
-  const [transform, setTransform] = useState('');
-  const [scale, setScale] = useState(1);
-  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
-  const [tooltipVisible, setTooltipVisible] = useState(false);
-  const [tooltipRotate, setTooltipRotate] = useState(0);
-  const lastY = useRef(0);
-
-  function handleMouse(e) {
-    if (!ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
+  const handleMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
     const offsetX = e.clientX - rect.left - rect.width / 2;
     const offsetY = e.clientY - rect.top - rect.height / 2;
-    const rotationX = (offsetY / (rect.height / 2)) * -rotateAmplitude;
-    const rotationY = (offsetX / (rect.width / 2)) * rotateAmplitude;
-
-    setTransform(`rotateX(${rotationX}deg) rotateY(${rotationY}deg) scale(${scale})`);
-    setTooltipPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-
-    const velocityY = offsetY - lastY.current;
-    setTooltipRotate(-velocityY * 0.6);
-    lastY.current = offsetY;
-  }
-
-  function handleMouseEnter() {
-    setScale(scaleOnHover);
-    setTooltipVisible(true);
-  }
-
-  function handleMouseLeave() {
-    setTooltipVisible(false);
-    setScale(1);
-    setTransform('rotateX(0deg) rotateY(0deg) scale(1)');
-    setTooltipRotate(0);
-  }
+    const rotAmp = 10;
+    setTilt({ rotX: (offsetY / (rect.height / 2)) * -rotAmp, rotY: (offsetX / (rect.width / 2)) * rotAmp, scale: 1.03 });
+  };
+  const handleLeave = () => setTilt({ rotX: 0, rotY: 0, scale: 1 });
 
   return (
-    <figure
-      ref={ref}
-      className="relative w-full h-full flex flex-col items-center justify-center"
-      style={{
-        height: containerHeight,
-        width: containerWidth,
-        perspective: '800px'
-      }}
-      onMouseMove={handleMouse}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-    >
-      {showMobileWarning && (
-        <div className="absolute top-4 text-center text-sm block sm:hidden text-gray-400">
-          This effect is not optimized for mobile. Check on desktop.
-        </div>
-      )}
-
+    <div style={{ perspective: 900 }}>
       <div
-        className="relative w-full h-full"
+        onMouseMove={handleMove}
+        onMouseLeave={handleLeave}
         style={{
-          transform,
-          transformStyle: 'preserve-3d',
-          transition: 'transform 0.1s ease-out'
+          background: 'oklch(20% 0.008 240)', border: '1px solid oklch(32% 0.02 240)', borderRadius: 10,
+          overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box',
+          transformStyle: 'preserve-3d', transform: `rotateX(${tilt.rotX}deg) rotateY(${tilt.rotY}deg) scale(${tilt.scale})`,
+          transition: 'transform 0.15s ease-out, border-color 0.25s ease',
         }}
       >
-        <div className="absolute top-0 left-0 w-full h-full bg-gray-900/50 backdrop-blur-sm rounded-2xl overflow-hidden shadow-xl border border-gray-800 hover:border-indigo-500/50 transition-all">
-          <div className="h-48 w-full bg-linear-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center rounded-lg overflow-hidden">
-            {project?.image ? (
-              <img
-                src={urlFor(project.image).width(600).url()}
-                alt="Hero"
-                className="object-cover w-full h-full"
-              />
-            ) : (
-              <Code className="w-16 h-16 text-indigo-400" />
-            )}
+        {project.imageUrl ? (
+          <img src={project.imageUrl} alt={project.name} style={{ width: '100%', height: 160, objectFit: 'cover', display: 'block', pointerEvents: 'none' }} />
+        ) : (
+          <div style={{
+            width: '100%', height: 160, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: 'linear-gradient(135deg, oklch(24% 0.02 195 / 0.5), oklch(24% 0.02 150 / 0.5))',
+            fontFamily: "'IBM Plex Mono', monospace", fontSize: 30, color: 'oklch(78% 0.15 195 / 0.6)',
+          }}>{'</>'}</div>
+        )}
+        <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 14, flex: 1, pointerEvents: 'none' }}>
+          <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 20, fontWeight: 600, color: 'oklch(96% 0.005 240)' }}>{project.name}</div>
+          <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 15, lineHeight: 1.65, color: 'oklch(72% 0.01 240)', flex: 1 }}>{project.desc}</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {(project.tech || []).map((t) => (
+              <div key={t} style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: 'oklch(80% 0.16 150)', border: '1px solid oklch(80% 0.16 150 / 0.35)', borderRadius: 4, padding: '4px 10px' }}>{t}</div>
+            ))}
           </div>
-
-          <div className="p-6">
-            <h3 className="text-xl font-bold mb-2 text-indigo-300">{project.Title}</h3>
-            <p className="text-gray-400 mb-4 text-sm line-clamp-1">{project.description}</p>
-
-            <div className="flex flex-wrap gap-2 mb-4">
-              {project.technologies.map((tech, index) => (
-                <span key={index} className="px-2 py-1 bg-purple-500/20 rounded text-xs text-purple-300">
-                  {tech}
-                </span>
-              ))}
-            </div>
-
-            <a
-              href={project.link}
-              target="_blank"
-              className="inline-flex items-center gap-2 text-indigo-400 hover:text-indigo-300 transition-colors"
-            >
-              View Project <ExternalLink className="w-4 h-4" />
-            </a>
-          </div>
+          {project.link && (
+            <a href={project.link} target="_blank" rel="noreferrer" style={{
+              pointerEvents: 'auto', alignSelf: 'flex-start', fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, fontWeight: 600,
+              color: 'oklch(15% 0.006 240)', background: 'oklch(78% 0.15 195)', textDecoration: 'none', borderRadius: 6, padding: '10px 16px',
+            }}>View Project →</a>
+          )}
         </div>
       </div>
-
-      {showTooltip && (
-        <figcaption
-          className="pointer-events-none absolute left-0 top-0 rounded bg-white px-2 py-1 text-xs text-gray-800 z-10 hidden sm:block"
-          style={{
-            transform: `translate(${tooltipPos.x}px, ${tooltipPos.y}px) rotate(${tooltipRotate}deg)`,
-            opacity: tooltipVisible ? 1 : 0,
-            transition: 'opacity 0.2s ease-out, transform 0.05s ease-out'
-          }}
-        >
-          {project.Title}
-        </figcaption>
-      )}
-    </figure>
+    </div>
   );
-}
+};
 
-export default ProjectCard
+export default ProjectCard;
