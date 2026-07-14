@@ -1,90 +1,79 @@
 import { useEffect, useRef, useState } from 'react';
-import {client} from '../sanityClient'
+import { client } from '../sanityClient';
+import { SKILLS } from './portfolioContent';
+
+const sectionLabelStyle = { fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, letterSpacing: '0.12em', color: 'oklch(55% 0.02 240)', marginBottom: 12, textTransform: 'uppercase' };
+const sectionHeadingStyle = { fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 700, fontSize: 'clamp(34px, 5vw, 56px)', color: 'oklch(96% 0.005 240)', margin: '0 0 28px 0' };
+const chipStyle = { fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, color: 'oklch(88% 0.01 240)', background: 'oklch(22% 0.01 240)', border: '1px solid oklch(35% 0.02 240)', borderRadius: 6, padding: '10px 18px' };
+
+const STAGGER_MS = 90;
+const chipRevealStyle = (index, revealed) => ({
+  opacity: revealed ? 1 : 0,
+  transform: revealed ? 'translateY(0)' : 'translateY(24px)',
+  transition: 'opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+  transitionDelay: `${index * STAGGER_MS}ms`,
+});
 
 const SkillsSection = () => {
-  const [skills, SetSkill] = useState()
-  
-  useEffect(() => {
-    client.fetch(`
-      *[_type == "skills"]{
-        _id,
-        title,
-        technologies
-      }
-    `)
-    .then((data) => SetSkill(data))
-    .catch(console.error)
-  }, [])
-
-  const skillBoxesRef = useRef([]);
-  const [visibleBoxes, setVisibleBoxes] = useState([]);
+  const [visible, setVisible] = useState(false);
+  const [skillGroups, setSkillGroups] = useState(null);
+  const rootRef = useRef(null);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const index = skillBoxesRef.current.indexOf(entry.target);
-            setVisibleBoxes((prev) => [...new Set([...prev, index])]);
-          }
-        });
-      },
-      {
-        threshold: 0.1,
-        rootMargin: '0px 0px -100px 0px'
-      }
-    );
+    client.fetch(`*[_type == "skills"]{_id,title,technologies}`)
+      .then((d) => d && d.length && setSkillGroups(d))
+      .catch(() => {});
+  }, []);
 
-    skillBoxesRef.current.forEach((box) => {
-      if (box) observer.observe(box);
-    });
-
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      });
+    }, { threshold: 0.4 });
+    observer.observe(el);
     return () => observer.disconnect();
-  }, [skills]); // Added skills dependency
-
-  const getAnimationClass = (index) => {
-    const isVisible = visibleBoxes.includes(index);
-    const directions = [
-      'translate-y-20 opacity-0', 
-      'translate-x-20 opacity-0',  
-      '-translate-x-20 opacity-0', 
-      '-translate-y-20 opacity-0', 
-      '-translate-x-20 -translate-y-20 opacity-0' 
-    ];
-    
-    return isVisible 
-      ? 'translate-x-0 translate-y-0 opacity-100' 
-      : directions[index % directions.length];
-  };
+  }, []);
 
   return (
-    <section id="skills" className="relative py-24 px-4 z-20 min-h-screen">
-      <div className="max-w-6xl mx-auto">
-        <h2 className="text-5xl font-bold mb-12 text-center bg-linear-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
-          Skills & Technologies
-        </h2>
-        
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {skills?.map((skill, index) => (
-            <div
-              key={skill?._id}
-              ref={el => skillBoxesRef.current[index] = el}
-              className={`bg-gray-900/50 backdrop-blur-sm rounded-2xl p-6 shadow-xl border border-gray-800 hover:border-indigo-500/50 transition-all duration-700 ease-out ${getAnimationClass(index)}`}
-            >
-              <h3 className="text-2xl font-bold mb-4 text-indigo-400">{skill?.title}</h3>
-              <div className="flex flex-wrap gap-2">
-                {skill?.technologies?.map((title, index) => (
-                  <span
-                    key={index}
-                    className="px-3 py-1 bg-indigo-500/20 border border-indigo-500/30 rounded-full text-sm text-indigo-300 hover:bg-indigo-500/30 transition-colors"
-                  >
-                    {title}
-                  </span>
+    <section id="skills" ref={rootRef} className="section-shell">
+      <div style={{
+        width: '100%', opacity: visible ? 1 : 0, transform: visible ? 'translateY(0)' : 'translateY(28px)',
+        transition: 'opacity 0.7s ease, transform 0.7s ease',
+      }}>
+        <div style={sectionLabelStyle}>02 · skills</div>
+        <h2 style={sectionHeadingStyle}>Skills</h2>
+        {skillGroups && skillGroups.length ? (
+          (() => {
+            let chipIndex = -1;
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 22, maxWidth: 900 }}>
+                {skillGroups.map((group) => (
+                  <div key={group._id}>
+                    <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, color: 'oklch(80% 0.16 150)', marginBottom: 10 }}>{group.title}</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                      {(group.technologies || []).map((skill) => {
+                        chipIndex += 1;
+                        return <div key={skill} style={{ ...chipStyle, ...chipRevealStyle(chipIndex, visible) }}>{skill}</div>;
+                      })}
+                    </div>
+                  </div>
                 ))}
               </div>
-            </div>
-          ))}
-        </div>
+            );
+          })()
+        ) : (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, maxWidth: 900 }}>
+            {SKILLS.map((skill, i) => (
+              <div key={skill} style={{ ...chipStyle, ...chipRevealStyle(i, visible) }}>{skill}</div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

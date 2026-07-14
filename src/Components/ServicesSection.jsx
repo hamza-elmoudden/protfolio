@@ -1,24 +1,35 @@
-import {  Code, Database, Server, Cpu } from 'lucide-react';
-import ServiceCard from './ServiceCard'
+import { useEffect, useRef, useState } from 'react';
+import ServiceCard from './ServiceCard';
+import { SERVICES } from './portfolioContent';
 
+const sectionLabelStyle = { fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, letterSpacing: '0.12em', color: 'oklch(55% 0.02 240)', marginBottom: 12, textTransform: 'uppercase' };
+const sectionHeadingStyle = { fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 700, fontSize: 'clamp(34px, 5vw, 56px)', color: 'oklch(96% 0.005 240)', margin: '0 0 28px 0' };
 
 const ServicesSection = () => {
-  const services = [
-    { icon: <Code className="w-8 h-8" />, title: 'Website Development', desc: 'Modern, responsive websites built with the latest technologies' },
-    { icon: <Server className="w-8 h-8" />, title: 'Backend API Development', desc: 'Scalable RESTful and GraphQL APIs with robust architecture' },
-    { icon: <Database className="w-8 h-8" />, title: 'Database Design', desc: 'Efficient database schemas optimized for performance' },
-    { icon: <Cpu className="w-8 h-8" />, title: 'Full-Stack Applications', desc: 'End-to-end solutions from concept to deployment' }
-  ];
+  const [visible, setVisible] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => entry.isIntersecting && setVisible(true));
+    }, { threshold: 0.4 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <section id="services" className="relative py-24 px-4 z-20">
-      <div className="max-w-6xl mx-auto">
-        <h2 className="text-5xl font-bold mb-12 text-center bg-linear-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
-          Services I Offer
-        </h2>
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 ">
-          {services.map((service, idx) => (
-            <ServiceCard key={idx} service={service} />
+    <section id="services" ref={rootRef} className="section-shell">
+      <div style={{
+        width: '100%', opacity: visible ? 1 : 0, transform: visible ? 'translateY(0)' : 'translateY(28px)',
+        transition: 'opacity 0.7s ease, transform 0.7s ease',
+      }}>
+        <div style={sectionLabelStyle}>04 · services</div>
+        <h2 style={sectionHeadingStyle}>Services I Offer</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 22, maxWidth: 1100 }}>
+          {SERVICES.map((svc) => (
+            <ServiceCard key={svc.title} service={svc} />
           ))}
         </div>
       </div>
@@ -26,4 +37,4 @@ const ServicesSection = () => {
   );
 };
 
-export default ServicesSection
+export default ServicesSection;
