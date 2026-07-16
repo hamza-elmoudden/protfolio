@@ -56,3 +56,40 @@ html, body {
   .top-nav .nav-links { display: none !important; }
   .nav-hamburger { display: flex !important; }
 }
+
+.projects-swiper {
+  padding: 4px 2px 8px;
+}
+
+.projects-swiper .swiper-slide {
+  height: auto;
+  display: flex;
+}
+
+.projects-slider-arrow:hover {
+  border-color: oklch(78% 0.15 195 / 0.6) !important;
+  color: oklch(78% 0.15 195) !important;
+}
+
+.projects-slider-arrow:focus-visible {
+  outline: 2px solid oklch(78% 0.15 195);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .projects-slider-arrow { display: none; }
+}
+
+.projects-pagination-el .swiper-pagination-bullet {
+  background: oklch(45% 0.02 240);
+  opacity: 1;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px !important;
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+
+.projects-pagination-el .swiper-pagination-bullet-active {
+  background: oklch(78% 0.15 195);
+  transform: scale(1.3);
+}
