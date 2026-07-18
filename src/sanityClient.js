@@ -1,11 +1,16 @@
 import { createClient } from '@sanity/client'
 import imageUrlBuilder from '@sanity/image-url';
 
+const projectId = import.meta.env.VITE_projectId;
+const dataset = import.meta.env.VITE_dataset;
+const apiVersion = import.meta.env.VITE_apiVersion;
+
 export const client = createClient({
-  projectId:'tiwrfkpl',
-  dataset: 'production',
-  apiVersion: '2024-01-01',
-  useCdn: true
+  projectId,
+  dataset,
+  apiVersion,
+  token:import.meta.env.VITE_token,
+  useCdn: false, // read-only client, no token needed
 })
 
 
